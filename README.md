@@ -6,11 +6,10 @@ Spring Boot backend from the modified `Ecomm-platform-mcp-api-keys.zip` project.
 ## Requirements
 
 - Python 3.11+
-- Running Spring Boot store backend with the `V6__mcp_api_keys.sql` migration applied
 - A seller-generated API key with these **read-only scopes**:
   `orders:read`, `products:read`, `analytics:read`, and `settings:read`
 
-No `pyproject.toml` or `uv` required.
+Use `pip` with `requirements.txt`, or the included `pyproject.toml` and `uv`.
 
 ## Get started
 
@@ -24,22 +23,22 @@ cp .env.example .env
 Generate a key in the seller dashboard (`/seller/api-keys`) and put it in `.env`.
 The token is displayed only once. **Never commit `.env` or paste your token into chats.**
 
-Run the MCP server (uses `stdio`, so it normally prints nothing):
+Run the local MCP server via `stdio`:
 
 ```bash
-python src/ecommerce_mcp/server.py
+python src/ecommerce_mcp/local_server.py
 ```
 
 Test tools in the MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector python src/ecommerce_mcp/server.py
+npx @modelcontextprotocol/inspector python src/ecommerce_mcp/local_server.py
 ```
 
 Or using the SDK CLI:
 
 ```bash
-mcp dev src/ecommerce_mcp/server.py
+mcp dev src/ecommerce_mcp/local_server.py
 ```
 
 Connect in Inspector, select Tools → List Tools, then run `list_orders`.
@@ -111,3 +110,21 @@ required. All tools are **read-only**; they do not modify order status or prices
 pip install pytest pytest-asyncio
 PYTHONPATH=src pytest -q
 ```
+
+## Cloudflare Code Mode (optional)
+
+A production-oriented adapter is available in [`codemode-worker/`](codemode-worker/README.md).
+It wraps **all 12 existing Python MCP tools** behind **one model-facing `code` tool**
+using Cloudflare's official `@cloudflare/codemode` package. The Python tool logic
+and Spring Boot backend are unchanged. The original local stdio entrypoint remains
+available (`python src/ecommerce_mcp/local_server.py`).
+
+The protected HTTP server entrypoint for the adapter is
+`python src/ecommerce_mcp/http_server.py`: it requires `MCP_UPSTREAM_TOKEN`,
+so a public tunnel cannot call the seller tools without the configured token.
+Do **not** expose the older unauthenticated `server.py` over a tunnel.
+
+**Cost:** Cloudflare Dynamic Workers (required by official Code Mode) currently
+require the **Workers Paid** plan. This integration is not a $0 Cloudflare
+Free-plan deployment. See `codemode-worker/README.md` for setup, security,
+limitations, and tests.
