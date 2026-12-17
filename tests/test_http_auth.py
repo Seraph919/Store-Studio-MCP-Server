@@ -32,6 +32,28 @@ def test_protected_http_server_validates_public_host(monkeypatch):
     with pytest.raises(ValueError, match="MCP_PUBLIC_HOST"):
         create_app()
 
+
+@pytest.mark.asyncio
+async def test_container_bind_host_allows_internal_service_host(monkeypatch):
+    monkeypatch.setenv("MCP_UPSTREAM_TOKEN", "z" * 64)
+    monkeypatch.setenv("MCP_HOST", "0.0.0.0")
+    monkeypatch.delenv("MCP_PUBLIC_HOST", raising=False)
+    app = create_app()
+    headers = {
+        "Authorization": "Bearer " + "z" * 64,
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    async with app.app.router.lifespan_context(app.app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://mcp:8000") as client:
+            resp = await client.post("/mcp", headers=headers, json={
+                "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                    "protocolVersion": "2025-11-25", "capabilities": {},
+                    "clientInfo": {"name": "contract-test", "version": "1.0"},
+                },
+            })
+            assert resp.status_code == 200, resp.text
+
 @pytest.mark.asyncio
 async def test_authenticated_http_mcp_initializes_lists_and_calls_tool(monkeypatch):
     """Protocol-level HTTP integration test without a real backend or external cloud."""

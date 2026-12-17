@@ -51,7 +51,10 @@ def create_app():
     if len(token) < 32:
         raise ValueError("Set MCP_UPSTREAM_TOKEN to a random string of at least 32 characters")
 
+    host = os.environ.get("MCP_HOST", "127.0.0.1").strip() or "127.0.0.1"
     allowed_hosts = ["127.0.0.1", "localhost", "[::1]", "127.0.0.1:*", "localhost:*", "[::1]:*"]
+    if host == "0.0.0.0":
+        allowed_hosts.extend(["mcp", "mcp:*"])
     public_host = os.environ.get("MCP_PUBLIC_HOST", "").strip().lower()
     if public_host:
         if ":" in public_host or "/" in public_host or " " in public_host or "." not in public_host:
@@ -59,7 +62,7 @@ def create_app():
         allowed_hosts.append(public_host)
 
     app = mcp.streamable_http_app(
-        host="127.0.0.1",
+        host=host,
         streamable_http_path="/mcp",
         stateless_http=True,
         json_response=True,
@@ -73,5 +76,6 @@ def create_app():
 
 
 if __name__ == "__main__":
+    host = os.environ.get("MCP_HOST", "127.0.0.1").strip() or "127.0.0.1"
     port = int(os.environ.get("MCP_PORT", "8000"))
-    uvicorn.run(create_app(), host="127.0.0.1", port=port)
+    uvicorn.run(create_app(), host=host, port=port)
