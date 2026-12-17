@@ -69,3 +69,18 @@ async def test_http_redirect_is_not_followed_with_key():
     ) as client:
         with pytest.raises(StoreAPIError, match="HTTP 302"):
             await client.orders()
+
+
+@pytest.mark.asyncio
+async def test_settings_method_is_callable_and_decodes_settings():
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/v1/mcp/settings"
+        return httpx.Response(
+            200,
+            json={"storeName": "Demo Store", "shippingMode": "FLAT", "shippingFee": 5.0},
+        )
+
+    async with StoreClient(settings=SETTINGS, transport=httpx.MockTransport(respond)) as client:
+        store_settings = await client.settings()
+    assert store_settings.storeName == "Demo Store"
+    assert store_settings.shippingMode == "FLAT"

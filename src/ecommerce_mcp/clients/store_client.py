@@ -21,15 +21,15 @@ class StoreClient:
         settings: Settings | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        self.settings = settings or Settings.from_env()
+        self._settings = settings or Settings.from_env()
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
 
     async def __aenter__(self) -> "StoreClient":
         self._client = httpx.AsyncClient(
-            base_url=self.settings.store_api_url,
-            timeout=self.settings.timeout_seconds,
-            headers={"X-API-Key": self.settings.store_api_key, "Accept": "application/json"},
+            base_url=self._settings.store_api_url,
+            timeout=self._settings.timeout_seconds,
+            headers={"X-API-Key": self._settings.store_api_key, "Accept": "application/json"},
             transport=self._transport,
             follow_redirects=False,
             trust_env=False,  # Prevent environment proxies receiving long-lived keys.
